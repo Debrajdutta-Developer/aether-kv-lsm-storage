@@ -68,16 +68,32 @@ public class Core {
         public final long[] bits;
 
         public BloomFilter(int expectedInsertions, double fpp) {
-            this.m = Math.max(64, (int) Math.ceil(-expectedInsertions * Math.log(fpp) / (Math.log(2) * Math.log(2))));
+            if (expectedInsertions <= 0) {
+                throw new IllegalArgumentException("expectedInsertions must be positive");
+            }
+            if (!Double.isFinite(fpp) || fpp <= 0.0 || fpp >= 1.0) {
+                throw new IllegalArgumentException("fpp must be finite and between 0 and 1");
+            }
+            double requestedBits = Math.ceil(
+                -((double) expectedInsertions) * Math.log(fpp) /
+                (Math.log(2) * Math.log(2))
+            );
+            if (!Double.isFinite(requestedBits) || requestedBits > Integer.MAX_VALUE - 63) {
+                throw new IllegalArgumentException("Bloom filter is too large");
+            }
+            this.m = Math.max(64, (int) requestedBits);
             this.k = Math.max(1, (int) Math.round((double) m / expectedInsertions * Math.log(2)));
             int numLongs = (m + 63) / 64;
             this.bits = new long[numLongs];
         }
 
         public BloomFilter(int k, int m, long[] bits) {
+            if (k <= 0 || m < 64 || bits == null || bits.length != (m + 63) / 64) {
+                throw new IllegalArgumentException("Invalid Bloom filter parameters");
+            }
             this.k = k;
             this.m = m;
-            this.bits = bits;
+            this.bits = bits.clone();
         }
 
         private int[] getHashes(String key) {
