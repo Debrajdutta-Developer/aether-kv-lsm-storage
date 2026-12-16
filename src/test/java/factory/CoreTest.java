@@ -30,6 +30,30 @@ public class CoreTest {
         check(bf.mightContain("key2"), "Bloom Filter should contain key2");
         check(!bf.mightContain("key3"), "Bloom Filter should not contain key3");
 
+        boolean invalidExpectedInsertionsRejected = false;
+        try {
+            new BloomFilter(0, 0.01);
+        } catch (IllegalArgumentException e) {
+            invalidExpectedInsertionsRejected = true;
+        }
+        check(invalidExpectedInsertionsRejected, "Bloom Filter rejects zero expected insertions");
+
+        boolean invalidProbabilityRejected = false;
+        try {
+            new BloomFilter(100, 0.0);
+        } catch (IllegalArgumentException e) {
+            invalidProbabilityRejected = true;
+        }
+        check(invalidProbabilityRejected, "Bloom Filter rejects zero false-positive probability");
+
+        boolean invalidSerializedShapeRejected = false;
+        try {
+            new BloomFilter(3, 128, new long[1]);
+        } catch (IllegalArgumentException e) {
+            invalidSerializedShapeRejected = true;
+        }
+        check(invalidSerializedShapeRejected, "Bloom Filter rejects inconsistent serialized bit arrays");
+
         // Test 2: SQL Parser
         SQLQuery insertQuery = Core.parse("INSERT INTO users VALUES ('u1', 'Alice', 30, true)");
         check(insertQuery.type == SQLQuery.Type.INSERT, "Parsed query type should be INSERT");
